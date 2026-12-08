@@ -128,6 +128,9 @@
   .choice input:checked + label .dot::after{transform:scale(1)}
   .choice input:focus-visible + label{box-shadow:0 0 0 3px rgba(248,184,16,.35)}
   .invalid .choice label{border-color:rgba(255,138,122,.55)}
+  .field.hidden{display:none}
+  .field.reveal{animation:reveal .25s ease}
+  @keyframes reveal{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 
   /* botão */
   .btn{
@@ -243,6 +246,29 @@
         <span class="err">Escolha uma opção.</span>
       </div>
 
+      <div class="field hidden" id="paradaField" data-req data-radio>
+        <span class="legend" id="plabel">Onde você quer descer na volta?</span>
+        <div class="choices" role="radiogroup" aria-labelledby="plabel">
+          <div class="choice">
+            <input type="radio" name="parada" id="p1" value="Metrô do ParkShopping">
+            <label for="p1"><span class="dot"></span><span>Metrô do ParkShopping</span></label>
+          </div>
+          <div class="choice">
+            <input type="radio" name="parada" id="p2" value="Rodoviária">
+            <label for="p2"><span class="dot"></span><span>Rodoviária</span></label>
+          </div>
+          <div class="choice">
+            <input type="radio" name="parada" id="p3" value="Arqdigital">
+            <label for="p3"><span class="dot"></span><span>Arqdigital</span></label>
+          </div>
+          <div class="choice">
+            <input type="radio" name="parada" id="p4" value="Hotel">
+            <label for="p4"><span class="dot"></span><span>Hotel<small>Para quem vem de fora</small></span></label>
+          </div>
+        </div>
+        <span class="err">Escolha onde você quer descer.</span>
+      </div>
+
       <div class="field">
         <label for="obs">Observações <span class="opt">(opcional)</span></label>
         <textarea id="obs" name="obs" placeholder="Alguma necessidade de acessibilidade ou informação para a equipe?"></textarea>
@@ -281,6 +307,14 @@
   const $ = s => document.querySelector(s);
   const form = $("#form"), btn = $("#btn"), app = $("#app");
 
+  const COM_VOLTA = ["Sim, ida e volta", "Só volta"];
+  const paradaField = $("#paradaField");
+  form.querySelectorAll("input[name=translado]").forEach(r => r.addEventListener("change", () => {
+    const show = COM_VOLTA.includes(r.value);
+    if (show && paradaField.classList.contains("hidden")) { paradaField.classList.remove("hidden"); paradaField.classList.add("reveal"); }
+    if (!show) { paradaField.classList.add("hidden"); paradaField.classList.remove("invalid"); paradaField.querySelectorAll("input").forEach(i => i.checked = false); }
+  }));
+
   form.addEventListener("input", e => {
     const f = e.target.closest(".field"); if (f) f.classList.remove("invalid");
   });
@@ -288,6 +322,7 @@
   function validate() {
     let ok = true, first = null;
     form.querySelectorAll("[data-req]").forEach(f => {
+      if (f.classList.contains("hidden")) return;
       let valid;
       if (f.hasAttribute("data-radio")) valid = !!f.querySelector("input:checked");
       else {
@@ -311,6 +346,7 @@
       evento: EVENTO,
       nome: $("#nome").value.trim(),
       translado: form.querySelector("input[name=translado]:checked").value,
+      parada: (form.querySelector("input[name=parada]:checked") || {}).value || "",
       observacoes: $("#obs").value.trim(),
       enviadoEm: new Date().toISOString()
     };
@@ -342,7 +378,8 @@
     const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     $("#summary").innerHTML =
       `<div><span>Nome</span><b>${esc(d.nome)}</b></div>` +
-      `<div><span>Translado</span><b>${esc(d.translado)}</b></div>`;
+      `<div><span>Translado</span><b>${esc(d.translado)}</b></div>` +
+      (d.parada ? `<div><span>Parada na volta</span><b>${esc(d.parada)}</b></div>` : "");
     app.classList.add("sent");
     $(".card").scrollIntoView({ behavior: "smooth", block: "start" });
   }
